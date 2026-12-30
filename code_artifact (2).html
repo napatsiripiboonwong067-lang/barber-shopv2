@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจองคิวร้านตัดผมออนไลน์ | Golden Blade Barber</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Google Fonts ภาษาไทย (Prompt) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Font Awesome สำหรับไอคอน -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            DEFAULT: '#d4af37',
+                            light: '#f3d97d',
+                            dark: '#aa8c2c',
+                        },
+                        dark: {
+                            bg: '#0f1014',
+                            card: '#181a20',
+                            input: '#22252e',
+                            border: '#2e323d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1014;
+            background-image: radial-gradient(circle at 10% 20%, rgba(212, 175, 55, 0.06) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(212, 175, 55, 0.04) 0%, transparent 40%);
+            color: #e2e8f0;
+            font-family: 'Prompt', sans-serif;
+        }
+        /* ปรับแต่ง Scrollbar ให้เข้ากับธีม */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181a20;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a3f4b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+        /* เอฟเฟกต์ Animation สำหรับ Toast */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(20px); }
+        }
+        .toast-exit {
+            animation: fadeOut 0.3s ease-in forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-dark-border bg-dark-card/90 backdrop-blur-md sticky top-0 z-30 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- โลโก้และชื่อร้าน -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center text-dark-bg shadow-lg shadow-gold/20 shrink-0">
+                    <i class="fa-solid fa-scissors text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide flex items-center gap-2">
+                        Golden Blade Barber
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gold-light/80">ระบบจองคิวร้านตัดผมออนไลน์ (Online Queue Booking)</p>
+                </div>
+            </div>
+
+            <!-- สถานะและปุ่มโหมดผู้ดูแล -->
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <!-- ป้ายแสดงสถานะการบันทึกอัตโนมัติ -->
+                <div class="flex items-center gap-2 bg-dark-input border border-emerald-500/30 px-3 py-1.5 rounded-full text-xs text-emerald-400">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>บันทึกข้อมูลอัตโนมัติในเครื่อง</span>
+                </div>
+
+                <!-- ปุ่มสำหรับโหมดลูกค้า -->
+                <button id="btnOpenLogin" onclick="openLoginModal()"
+                    class="flex items-center gap-2 bg-dark-input hover:bg-gold/10 text-gold border border-gold/40 hover:border-gold px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer">
+                    <i class="fa-solid fa-user-shield"></i>
+                    เข้าสู่ระบบผู้ดูแล
+                </button>
+
+                <!-- แสดงเมื่ออยู่ในโหมดผู้ดูแล -->
+                <div id="adminBadge" class="hidden flex flex-wrap items-center gap-2 bg-gold/15 border border-gold px-3.5 py-1.5 rounded-full">
+                    <i class="fa-solid fa-crown text-gold text-xs"></i>
+                    <span class="text-xs sm:text-sm font-semibold text-gold">โหมดผู้ดูแล: เปิดใช้งาน</span>
+                    <button onclick="openResetModal()" title="ล้างข้อมูลทั้งหมด / รีเซ็ตตัวอย่าง"
+                        class="ml-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-dark-bg px-2.5 py-0.5 rounded-full text-xs font-medium transition cursor-pointer flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left text-[10px]"></i> รีเซ็ต
+                    </button>
+                    <button onclick="logoutAdmin()" title="ออกจากระบบ"
+                        class="bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white px-2.5 py-0.5 rounded-full text-xs font-medium transition cursor-pointer flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket text-[10px]"></i> ออก
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        
+        <!-- การ์ดสรุปสถิติคิว 3 ช่อง (อัปเดตอัตโนมัติ) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <!-- ทั้งหมด -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-gold/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">คิวทั้งหมดวันนี้</p>
+                    <h3 id="statTotal" class="text-3xl font-bold text-white mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-gold border border-gold/20">
+                    <i class="fa-solid fa-users text-xl"></i>
+                </div>
+            </div>
+
+            <!-- รอรับบริการ -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-amber-500/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">รอรับบริการ</p>
+                    <h3 id="statWaiting" class="text-3xl font-bold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
+                    <i class="fa-solid fa-clock text-xl"></i>
+                </div>
+            </div>
+
+            <!-- เสร็จสิ้นแล้ว -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-emerald-500/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">เสร็จสิ้นแล้ว</p>
+                    <h3 id="statDone" class="text-3xl font-bold text-emerald-400 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+                    <i class="fa-solid fa-circle-check text-xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grid 2 คอลัมน์: ฟอร์มจองคิว (ซ้าย) และ รายการคิว (ขวา) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- ฝั่งซ้าย: ฟอร์มจองคิว -->
+            <section class="lg:col-span-5 bg-dark-card border border-dark-border rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex items-center gap-3 mb-5 pb-4 border-b border-dark-border">
+                    <i class="fa-regular fa-calendar-plus text-gold text-xl"></i>
+                    <h2 class="text-lg font-semibold text-white">แบบฟอร์มจองคิวตัดผม</h2>
+                </div>
+
+                <form id="bookingForm" class="space-y-4">
+                    <!-- ชื่อลูกค้า -->
+                    <div>
+                        <label for="custName" class="block text-sm font-medium text-slate-300 mb-1.5">ชื่อ-นามสกุล ลูกค้า <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-regular fa-user absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <input type="text" id="custName" required placeholder="เช่น นายสมชาย ใจดี"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                        </div>
+                    </div>
+
+                    <!-- เบอร์โทรศัพท์ -->
+                    <div>
+                        <label for="custPhone" class="block text-sm font-medium text-slate-300 mb-1.5">เบอร์โทรศัพท์ <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-solid fa-phone absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <input type="tel" id="custPhone" required placeholder="เช่น 081-234-5678"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                        </div>
+                    </div>
+
+                    <!-- เลือกช่างตัดผม -->
+                    <div>
+                        <label for="barber" class="block text-sm font-medium text-slate-300 mb-1.5">เลือกช่างตัดผม <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user-tie absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <select id="barber" required
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition appearance-none cursor-pointer">
+                                <option value="ช่างเอก">ช่างเอก (เชี่ยวชาญทรงวินเทจ / เฟด)</option>
+                                <option value="ช่างบี">ช่างบี (เชี่ยวชาญทรงเกาหลี / ดัดวอลลุ่ม)</option>
+                                <option value="ช่างต้อม">ช่างต้อม (เชี่ยวชาญกันหน้า / โกนหนวด)</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down absolute right-3.5 top-3.5 text-slate-500 pointer-events-none text-sm"></i>
+                        </div>
+                    </div>
+
+                    <!-- เลือกบริการ (Checkbox) -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">เลือกบริการ (เลือกได้หลายอย่าง) <span class="text-red-400">*</span></label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="ตัดผม" data-price="150" checked class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">ตัดผม</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">150 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="สระ-เซ็ต" data-price="80" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">สระ-เซ็ต</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">80 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="กันหน้า/โกนหนวด" data-price="70" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">กันหน้า/โกนหนวด</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">70 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="ทำสีผม" data-price="500" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">ทำสีผม</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">500 บ.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- วันที่และเวลา -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="bookDate" class="block text-sm font-medium text-slate-300 mb-1.5">วันที่จอง <span class="text-red-400">*</span></label>
+                            <input type="date" id="bookDate" required
+                                class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition [color-scheme:dark]">
+                        </div>
+                        <div>
+                            <label for="bookTime" class="block text-sm font-medium text-slate-300 mb-1.5">เวลา <span class="text-red-400">*</span></label>
+                            <input type="time" id="bookTime" required value="13:00"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition [color-scheme:dark]">
+                        </div>
+                    </div>
+
+                    <!-- สรุปราคารวม -->
+                    <div class="mt-2 p-4 rounded-xl bg-gradient-to-r from-gold/15 to-transparent border-l-4 border-gold flex items-center justify-between">
+                        <span class="text-sm text-slate-300">ยอดชำระรวมโดยประมาณ</span>
+                        <span class="text-2xl font-bold text-gold"><span id="totalPrice">150</span> <span class="text-sm font-normal text-gold-light">บาท</span></span>
+                    </div>
+
+                    <!-- ปุ่มยืนยัน -->
+                    <button type="submit"
+                        class="w-full bg-gradient-to-r from-gold to-gold-dark hover:from-gold-light hover:to-gold text-dark-bg font-bold py-3 px-4 rounded-xl shadow-lg shadow-gold/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-check-circle"></i>
+                        ยืนยันการจองคิว
+                    </button>
+                </form>
+            </section>
+
+            <!-- ฝั่งขวา: รายการคิววันนี้ -->
+            <section class="lg:col-span-7 bg-dark-card border border-dark-border rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-dark-border">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-list-check text-gold text-xl"></i>
+                        <h2 class="text-lg font-semibold text-white">รายการคิววันนี้</h2>
+                    </div>
+                    <span class="text-xs text-slate-400 bg-dark-input px-3 py-1 rounded-full border border-dark-border self-start sm:self-auto">
+                        เรียงตามลำดับการจอง
+                    </span>
+                </div>
+
+                <!-- Container แสดงตาราง (รองรับ Scroll แนวนอนบนมือถือ) -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[650px]">
+                        <thead>
+                            <tr class="border-b border-dark-border text-xs uppercase tracking-wider text-slate-400">
+                                <th class="pb-3 pl-2">คิว</th>
+                                <th class="pb-3">ลูกค้า</th>
+                                <th class="pb-3">ช่าง</th>
+                                <th class="pb-3">บริการ</th>
+                                <th class="pb-3">วันที่/เวลา</th>
+                                <th class="pb-3 text-right">ราคา</th>
+                                <th class="pb-3 text-center">สถานะ</th>
+                                <th class="pb-3 text-center pr-2">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queueTableBody" class="divide-y divide-dark-border/60 text-sm">
+                            <!-- ข้อมูลจะถูก Render จาก JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- กรณีไม่มีคิว -->
+                <div id="emptyState" class="hidden py-12 text-center">
+                    <i class="fa-regular fa-calendar-xmark text-4xl text-slate-600 mb-3"></i>
+                    <p class="text-slate-400">ยังไม่มีรายการคิวในขณะนี้</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-dark-border bg-dark-card/50 mt-auto py-4">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            &copy; 2026 Golden Blade Barber | Mini Project วิชาการออกแบบและการจัดการฐานข้อมูล (21900-1003) • ข้อมูลถูกจัดเก็บด้วย localStorage
+        </div>
+    </footer>
+
+    <!-- Container สำหรับ Toast Notification -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Modal 1: เข้าสู่ระบบผู้ดูแล (Admin Login Modal) -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-dark-card border border-gold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeLoginModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold">
+                    <i class="fa-solid fa-user-shield text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">เข้าสู่ระบบผู้ดูแล</h3>
+                    <p class="text-xs text-slate-400">Admin Authentication</p>
+                </div>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="adminUser" class="block text-sm font-medium text-slate-300 mb-1.5">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="adminUser" required placeholder="กรอกชื่อผู้ใช้"
+                        class="w-full bg-dark-input border border-dark-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                </div>
+                <div>
+                    <label for="adminPass" class="block text-sm font-medium text-slate-300 mb-1.5">รหัสผ่าน (Password)</label>
+                    <input type="password" id="adminPass" required placeholder="กรอกรหัสผ่าน"
+                        class="w-full bg-dark-input border border-dark-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                </div>
+
+                <!-- คำใบ้สำหรับการทดสอบ -->
+                <div class="p-3 rounded-xl bg-gold/10 border border-gold/20 text-xs text-gold-light flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info mt-0.5 text-gold"></i>
+                    <span>สำหรับทดสอบระบบ: ชื่อผู้ใช้ <strong>admin</strong> / รหัสผ่าน <strong>1234</strong></span>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeLoginModal()"
+                        class="flex-1 bg-dark-input hover:bg-slate-700 text-slate-300 font-medium py-2.5 rounded-xl transition cursor-pointer">
+                        ยกเลิก
+                    </button>
+                    <button type="submit"
+                        class="flex-1 bg-gradient-to-r from-gold to-gold-dark hover:from-gold-light hover:to-gold text-dark-bg font-bold py-2.5 rounded-xl shadow-lg shadow-gold/20 transition cursor-pointer">
+                        เข้าสู่ระบบ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: แก้ไขรายการคิว (Edit Queue Modal - เฉพาะผู้ดูแล) -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-dark-card border border-gold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeEditModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <i class="fa-solid fa-pen-to-square text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">แก้ไขรายการคิว <span id="editQueueIdLabel" class="text-gold"></span></h3>
+                    <p class="text-xs text-slate-400">สำหรับผู้ดูแลระบบเท่านั้น</p>
+                </div>
+            </div>
+
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editIndex">
+                <div>
+                    <label for="editName" class="block text-sm font-medium text-slate-300 mb-1.5">ชื่อลูกค้า</label>
+                    <input type="text" id="editName" required
+                        class="w-full bg-dark-input border border-dark-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-gold transition">
+                </div>
+                <div>
+                    <label for="editPhone" class="block text-sm font-medium text-slate-300 mb-1.5">เบอร์โทรศัพท์</label>
+                    <input type="tel" id="editPhone" required
+                        class="w-full bg-dark-input border border-dark-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-gold transition">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="editBarber" class="block text-sm font-medium text-slate-300 mb-1.5">ช่างตัดผม</label>
+                        <select id="editBarber" required
+                            class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold transition">
+                            <option value="ช่างเอก">ช่างเอก</option>
+                            <option value="ช่างบี">ช่างบี</option>
+                            <option value="ช่างต้อม">ช่างต้อม</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="editTime" class="block text-sm font-medium text-slate-300 mb-1.5">เวลา</label>
+                        <input type="time" id="editTime" required
+                            class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold transition [color-scheme:dark]">
+                    </div>
+                </div>
+                <div>
+                    <label for="editStatus" class="block text-sm font-medium text-slate-300 mb-1.5">สถานะ</label>
+                    <select id="editStatus" required
+                        class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold transition">
+                        <option value="รอรับบริการ">รอรับบริการ</option>
+                        <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 bg-dark-input hover:bg-slate-700 text-slate-300 font-medium py-2.5 rounded-xl transition cursor-pointer">
+                        ยกเลิก
+                    </button>
+                    <button type="submit"
+                        class="flex-1 bg-gradient-to-r from-gold to-gold-dark hover:from-gold-light hover:to-gold text-dark-bg font-bold py-2.5 rounded-xl shadow-lg shadow-gold/20 transition cursor-pointer">
+                        บันทึกการแก้ไข
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: ยืนยันการรีเซ็ตข้อมูล (แทนการใช้ confirm()) -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-dark-card border border-amber-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-center">
+            <div class="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">ล้างข้อมูลทั้งหมด / รีเซ็ตตัวอย่าง?</h3>
+            <p class="text-sm text-slate-400 mb-6">
+                การกระทำนี้จะลบคิวที่บันทึกไว้ในเครื่องทั้งหมด และรีเซ็ตกลับไปเป็นข้อมูลตัวอย่างเริ่มต้น 1 คิว คุณต้องการดำเนินการต่อหรือไม่?
+            </p>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()"
+                    class="flex-1 bg-dark-input hover:bg-slate-700 text-slate-300 font-medium py-2.5 rounded-xl transition cursor-pointer">
+                    ยกเลิก
+                </button>
+                <button onclick="confirmResetData()"
+                    class="flex-1 bg-amber-500 hover:bg-amber-400 text-dark-bg font-bold py-2.5 rounded-xl transition cursor-pointer">
+                    ยืนยันการรีเซ็ต
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // คีย์สำหรับเก็บข้อมูลใน localStorage และ sessionStorage
+        const STORAGE_KEY_QUEUES = 'barbershop_queues_v1';
+        const STORAGE_KEY_COUNTER = 'barbershop_queue_counter_v1';
+        const STORAGE_KEY_ADMIN = 'barbershop_is_admin_v1';
+
+        // ข้อมูลตัวอย่างเริ่มต้น (ใช้เมื่อยังไม่เคยมีข้อมูลใน localStorage)
+        const DEFAULT_QUEUES = [
+            {
+                id: "Q01",
+                name: "นายเอกพล ใจมั่น",
+                phone: "081-111-2222",
+                barber: "ช่างเอก",
+                services: "ตัดผม",
+                date: new Date().toISOString().split('T')[0],
+                time: "10:00",
+                price: 150,
+                status: "รอรับบริการ"
+            }
+        ];
+
+        // ตัวแปร State ของแอป
+        let queues = [];
+        let queueCounter = 2;
+        let isAdmin = false;
+
+        // อ้างอิง Element ต่างๆ
+        const bookingForm = document.getElementById("bookingForm");
+        const queueTableBody = document.getElementById("queueTableBody");
+        const emptyState = document.getElementById("emptyState");
+        const totalPriceEl = document.getElementById("totalPrice");
+        const serviceCheckboxes = document.querySelectorAll('input[name="service"]');
+        
+        // Stats & Admin Elements
+        const statTotalEl = document.getElementById("statTotal");
+        const statWaitingEl = document.getElementById("statWaiting");
+        const statDoneEl = document.getElementById("statDone");
+        const btnOpenLogin = document.getElementById("btnOpenLogin");
+        const adminBadge = document.getElementById("adminBadge");
+        const loginModal = document.getElementById("loginModal");
+        const loginForm = document.getElementById("loginForm");
+        const editModal = document.getElementById("editModal");
+        const editForm = document.getElementById("editForm");
+        const resetModal = document.getElementById("resetModal");
+        const toastContainer = document.getElementById("toastContainer");
+
+        // --- ฟังก์ชันจัดการ localStorage (Persistence) ---
+        function loadFromStorage() {
+            try {
+                const savedQueues = localStorage.getItem(STORAGE_KEY_QUEUES);
+                const savedCounter = localStorage.getItem(STORAGE_KEY_COUNTER);
+                const savedAdmin = localStorage.getItem(STORAGE_KEY_ADMIN);
+
+                if (savedQueues) {
+                    queues = JSON.parse(savedQueues);
+                } else {
+                    queues = JSON.parse(JSON.stringify(DEFAULT_QUEUES));
+                    saveToStorage();
+                }
+
+                if (savedCounter) {
+                    queueCounter = parseInt(savedCounter, 10) || (queues.length + 1);
+                } else {
+                    queueCounter = queues.length + 1;
+                    localStorage.setItem(STORAGE_KEY_COUNTER, String(queueCounter));
+                }
+
+                // คืนค่าสถานะโหมดผู้ดูแล
+                if (savedAdmin === 'true') {
+                    isAdmin = true;
+                    updateAdminUI();
+                }
+            } catch (err) {
+                console.error("ไม่สามารถโหลดข้อมูลจาก localStorage ได้:", err);
+                queues = JSON.parse(JSON.stringify(DEFAULT_QUEUES));
+                queueCounter = 2;
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_QUEUES, JSON.stringify(queues));
+                localStorage.setItem(STORAGE_KEY_COUNTER, String(queueCounter));
+            } catch (err) {
+                console.error("ไม่สามารถบันทึกข้อมูลลง localStorage ได้:", err);
+                showToast("เกิดข้อผิดพลาดในการบันทึกข้อมูลลงเครื่อง", "error");
+            }
+        }
+
+        // --- ฟังก์ชันแจ้งเตือน Toast Notification ---
+        function showToast(message, type = "info") {
+            const colors = {
+                success: "border-emerald-500 bg-dark-card text-emerald-400",
+                error: "border-red-500 bg-dark-card text-red-400",
+                info: "border-gold bg-dark-card text-gold-light"
+            };
+            const icons = {
+                success: "fa-circle-check",
+                error: "fa-circle-exclamation",
+                info: "fa-circle-info"
+            };
+
+            const toast = document.createElement("div");
+            toast.className = `pointer-events-auto toast-enter flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-2xl border ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-lg shrink-0"></i>
+                <span class="text-sm font-medium text-white">${message}</span>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove("toast-enter");
+                toast.classList.add("toast-exit");
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- ฟังก์ชันจัดการ Admin Mode ---
+        function updateAdminUI() {
+            if (isAdmin) {
+                btnOpenLogin.classList.add("hidden");
+                adminBadge.classList.remove("hidden");
+            } else {
+                btnOpenLogin.classList.remove("hidden");
+                adminBadge.classList.add("hidden");
+            }
+        }
+
+        function openLoginModal() {
+            loginModal.classList.remove("hidden");
+            document.getElementById("adminUser").focus();
+        }
+
+        function closeLoginModal() {
+            loginModal.classList.add("hidden");
+            loginForm.reset();
+        }
+
+        loginForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const user = document.getElementById("adminUser").value.trim();
+            const pass = document.getElementById("adminPass").value.trim();
+
+            if (user === "admin" && pass === "1234") {
+                isAdmin = true;
+                localStorage.setItem(STORAGE_KEY_ADMIN, 'true');
+                updateAdminUI();
+                closeLoginModal();
+                renderTable();
+                showToast("เข้าสู่ระบบผู้ดูแลสำเร็จ! ปลดล็อกสิทธิ์การจัดการคิวแล้ว", "success");
+            } else {
+                showToast("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (ลอง admin / 1234)", "error");
+            }
+        });
+
+        function logoutAdmin() {
+            isAdmin = false;
+            localStorage.setItem(STORAGE_KEY_ADMIN, 'false');
+            updateAdminUI();
+            renderTable();
+            showToast("ออกจากระบบผู้ดูแลแล้ว (กลับสู่โหมดลูกค้า)", "info");
+        }
+
+        // --- ฟังก์ชันล้างข้อมูลทั้งหมด / รีเซ็ตตัวอย่าง ---
+        function openResetModal() {
+            if (!isAdmin) return;
+            resetModal.classList.remove("hidden");
+        }
+
+        function closeResetModal() {
+            resetModal.classList.add("hidden");
+        }
+
+        function confirmResetData() {
+            if (!isAdmin) return;
+            queues = JSON.parse(JSON.stringify(DEFAULT_QUEUES));
+            queueCounter = 2;
+            saveToStorage();
+            closeResetModal();
+            renderTable();
+            showToast("ล้างข้อมูลและรีเซ็ตกลับเป็นตัวอย่างเริ่มต้นแล้ว", "info");
+        }
+
+        // --- ฟังก์ชันแก้ไขรายการคิว (เฉพาะผู้ดูแล) ---
+        function openEditModal(index) {
+            if (!isAdmin) return;
+            const q = queues[index];
+            document.getElementById("editIndex").value = index;
+            document.getElementById("editQueueIdLabel").textContent = `(${q.id})`;
+            document.getElementById("editName").value = q.name;
+            document.getElementById("editPhone").value = q.phone;
+            document.getElementById("editBarber").value = q.barber;
+            document.getElementById("editTime").value = q.time;
+            document.getElementById("editStatus").value = q.status;
+            editModal.classList.remove("hidden");
+        }
+
+        function closeEditModal() {
+            editModal.classList.add("hidden");
+        }
+
+        editForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (!isAdmin) return;
+
+            const index = parseInt(document.getElementById("editIndex").value, 10);
+            queues[index].name = document.getElementById("editName").value.trim();
+            queues[index].phone = document.getElementById("editPhone").value.trim();
+            queues[index].barber = document.getElementById("editBarber").value;
+            queues[index].time = document.getElementById("editTime").value;
+            queues[index].status = document.getElementById("editStatus").value;
+
+            saveToStorage();
+            closeEditModal();
+            renderTable();
+            showToast(`แก้ไขคิว ${queues[index].id} และบันทึกข้อมูลเรียบร้อย`, "success");
+        });
+
+        // --- ฟังก์ชันคำนวณราคาบริการ ---
+        function calculateTotal() {
+            let total = 0;
+            serviceCheckboxes.forEach(cb => {
+                if (cb.checked) {
+                    total += parseInt(cb.dataset.price, 10);
+                }
+            });
+            totalPriceEl.textContent = total.toLocaleString();
+        }
+
+        serviceCheckboxes.forEach(cb => {
+            cb.addEventListener("change", calculateTotal);
+        });
+
+        // --- ฟังก์ชันอัปเดตตัวเลขสถิติ ---
+        function updateStats() {
+            const total = queues.length;
+            const waiting = queues.filter(q => q.status === "รอรับบริการ").length;
+            const done = queues.filter(q => q.status === "เสร็จสิ้น").length;
+
+            statTotalEl.textContent = total;
+            statWaitingEl.textContent = waiting;
+            statDoneEl.textContent = done;
+        }
+
+        // ฟังก์ชันแปลงรูปแบบวันที่ให้สวย (DD/MM/YYYY)
+        function formatDate(dateStr) {
+            if (!dateStr) return "-";
+            const parts = dateStr.split("-");
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // --- ฟังก์ชันแสดงตารางคิว ---
+        function renderTable() {
+            queueTableBody.innerHTML = "";
+
+            if (queues.length === 0) {
+                emptyState.classList.remove("hidden");
+            } else {
+                emptyState.classList.add("hidden");
+                queues.forEach((q, index) => {
+                    const isDone = q.status === "เสร็จสิ้น";
+                    const badgeClass = isDone
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/15 text-amber-400 border border-amber-500/30";
+
+                    const actionButtons = isAdmin ? `
+                        <button onclick="openEditModal(${index})" title="แก้ไขคิว"
+                            class="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500 text-blue-400 hover:text-white transition inline-flex items-center justify-center mr-1 cursor-pointer">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        ${!isDone ? `
+                            <button onclick="markDone(${index})" title="เสร็จสิ้น"
+                                class="w-8 h-8 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white transition inline-flex items-center justify-center mr-1 cursor-pointer">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </button>
+                        ` : `
+                            <button disabled
+                                class="w-8 h-8 rounded-lg bg-slate-800 text-slate-600 inline-flex items-center justify-center mr-1 cursor-not-allowed">
+                                <i class="fa-solid fa-check-double text-xs"></i>
+                            </button>
+                        `}
+                        <button onclick="deleteQueue(${index})" title="ลบคิว"
+                            class="w-8 h-8 rounded-lg bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    ` : `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-dark-input border border-dark-border text-xs text-slate-500">
+                            <i class="fa-solid fa-lock text-[10px]"></i> เฉพาะผู้ดูแล
+                        </span>
+                    `;
+
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-dark-input/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="py-3.5 pl-2 font-bold text-gold">${q.id}</td>
+                        <td class="py-3.5">
+                            <div class="font-medium text-white">${q.name}</div>
+                            <div class="text-xs text-slate-400"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${q.phone}</div>
+                        </td>
+                        <td class="py-3.5 text-slate-300">${q.barber}</td>
+                        <td class="py-3.5 text-slate-300 max-w-[150px] truncate" title="${q.services}">${q.services}</td>
+                        <td class="py-3.5">
+                            <div class="text-white font-medium">${q.time} น.</div>
+                            <div class="text-xs text-slate-400">${formatDate(q.date)}</div>
+                        </td>
+                        <td class="py-3.5 text-right font-semibold text-gold-light">${Number(q.price).toLocaleString()} บ.</td>
+                        <td class="py-3.5 text-center">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${badgeClass}">
+                                ${q.status}
+                            </span>
+                        </td>
+                        <td class="py-3.5 text-center pr-2 whitespace-nowrap">
+                            ${actionButtons}
+                        </td>
+                    `;
+                    queueTableBody.appendChild(row);
+                });
+            }
+
+            updateStats();
+        }
+
+        // --- ฟังก์ชันเปลี่ยนสถานะเป็นเสร็จสิ้น (เฉพาะผู้ดูแล) ---
+        function markDone(index) {
+            if (!isAdmin) return;
+            const q = queues[index];
+            q.status = "เสร็จสิ้น";
+            saveToStorage();
+            renderTable();
+            showToast(`อัปเดตคิว ${q.id} เป็นเสร็จสิ้นและบันทึกแล้ว`, "success");
+        }
+
+        // --- ฟังก์ชันลบคิว (เฉพาะผู้ดูแล) ---
+        function deleteQueue(index) {
+            if (!isAdmin) return;
+            const q = queues[index];
+            queues.splice(index, 1);
+            saveToStorage();
+            renderTable();
+            showToast(`ลบรายการคิว ${q.id} เรียบร้อยแล้ว`, "error");
+        }
+
+        // --- จัดการเมื่อกดปุ่มยืนยันการจองคิว ---
+        bookingForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const name = document.getElementById("custName").value.trim();
+            const phone = document.getElementById("custPhone").value.trim();
+            const barber = document.getElementById("barber").value;
+            const date = document.getElementById("bookDate").value;
+            const time = document.getElementById("bookTime").value;
+
+            const selectedServices = [];
+            let totalPrice = 0;
+
+            serviceCheckboxes.forEach(cb => {
+                if (cb.checked) {
+                    selectedServices.push(cb.value);
+                    totalPrice += parseInt(cb.dataset.price, 10);
+                }
+            });
+
+            if (selectedServices.length === 0) {
+                showToast("กรุณาเลือกบริการอย่างน้อย 1 อย่างครับ", "error");
+                return;
+            }
+
+            const newQueue = {
+                id: "Q" + String(queueCounter++).padStart(2, "0"),
+                name: name,
+                phone: phone,
+                barber: barber,
+                services: selectedServices.join(", "),
+                date: date,
+                time: time,
+                price: totalPrice,
+                status: "รอรับบริการ"
+            };
+
+            queues.push(newQueue);
+            saveToStorage();
+            renderTable();
+
+            showToast(`จองคิวสำเร็จ! หมายเลขคิว ${newQueue.id} (บันทึกข้อมูลแล้ว)`, "success");
+            
+            // รีเซ็ตฟอร์มและตั้งค่าเริ่มต้นใหม่
+            bookingForm.reset();
+            document.getElementById("bookDate").valueAsDate = new Date();
+            document.getElementById("bookTime").value = "13:00";
+            calculateTotal();
+        });
+
+        // --- เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ ---
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById("bookDate").valueAsDate = new Date();
+            loadFromStorage();
+            calculateTotal();
+            renderTable();
+        });
+    </script>
+</body>
+</html>
